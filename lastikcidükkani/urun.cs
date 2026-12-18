@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Windows.Forms;
@@ -7,7 +8,6 @@ namespace lastikcidükkani
 {
     public partial class urun : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public urun()
         {
@@ -26,18 +26,18 @@ namespace lastikcidükkani
         {
             cmbKategori.DisplayMember = "KategoriAdi";
             cmbKategori.ValueMember = "KategoriID";
-            cmbKategori.DataSource = db.sp_Kategori_Listele().ToList();
+            cmbKategori.DataSource = Db.Tablo("sp_Kategori_Listele");
             cmbKategori.SelectedIndex = -1;
 
             cmbTedarikci.DisplayMember = "FirmaAdi";
             cmbTedarikci.ValueMember = "TedarikciID";
-            cmbTedarikci.DataSource = db.sp_Tedarikci_Listele().ToList();
+            cmbTedarikci.DataSource = Db.Tablo("sp_Tedarikci_Listele");
             cmbTedarikci.SelectedIndex = -1;
         }
 
         private void Listele()
         {
-            dataGridView1.DataSource = db.sp_Urun_Listele().ToList();
+            dataGridView1.DataSource = Db.Tablo("sp_Urun_Listele");
         }
 
         // Ekle ve Güncelle için ortak kontrol
@@ -72,9 +72,10 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Urun_Ekle(txtUrunAdi.Text.Trim(), txtMarka.Text.Trim(), txtEbat.Text.Trim(),
-                    (int)cmbKategori.SelectedValue, (int)cmbTedarikci.SelectedValue,
-                    alis, satis, stok, kritik);
+                Db.Calistir("sp_Urun_Ekle",
+                    "@UrunAdi", txtUrunAdi.Text.Trim(), "@Marka", txtMarka.Text.Trim(), "@Ebat", txtEbat.Text.Trim(),
+                    "@KategoriID", (int)cmbKategori.SelectedValue, "@TedarikciID", (int)cmbTedarikci.SelectedValue,
+                    "@AlisFiyati", alis, "@SatisFiyati", satis, "@StokMiktari", stok, "@KritikStok", kritik);
                 MessageBox.Show("Ürün eklendi.");
                 Listele();
             }
@@ -95,9 +96,10 @@ namespace lastikcidükkani
             try
             {
                 // Stok miktarı burada değişmez, Stok Hareketleri ekranından yönetilir
-                db.sp_Urun_Guncelle(id, txtUrunAdi.Text.Trim(), txtMarka.Text.Trim(), txtEbat.Text.Trim(),
-                    (int)cmbKategori.SelectedValue, (int)cmbTedarikci.SelectedValue,
-                    alis, satis, kritik, chkAktif.Checked);
+                Db.Calistir("sp_Urun_Guncelle",
+                    "@UrunID", id, "@UrunAdi", txtUrunAdi.Text.Trim(), "@Marka", txtMarka.Text.Trim(), "@Ebat", txtEbat.Text.Trim(),
+                    "@KategoriID", (int)cmbKategori.SelectedValue, "@TedarikciID", (int)cmbTedarikci.SelectedValue,
+                    "@AlisFiyati", alis, "@SatisFiyati", satis, "@KritikStok", kritik, "@Aktif", chkAktif.Checked);
                 MessageBox.Show("Ürün güncellendi.");
                 Listele();
             }
@@ -116,17 +118,17 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Urun_Sil(id);
-                var liste = db.sp_Urun_Listele().ToList();
+                Db.Calistir("sp_Urun_Sil", "@UrunID", id);
+                DataTable liste = Db.Tablo("sp_Urun_Listele");
                 dataGridView1.DataSource = liste;
 
-                var kalan = liste.FirstOrDefault(x => x.UrunID == id);
+                DataRow kalan = liste.AsEnumerable().FirstOrDefault(x => x.Field<int>("UrunID") == id);
                 if (kalan == null)
                 {
                     Temizle();
                     MessageBox.Show("Ürün silindi.");
                 }
-                else if (!kalan.Aktif)
+                else if (!kalan.Field<bool>("Aktif"))
                 {
                     Temizle();
                     MessageBox.Show("Ürün pasife alındı.");

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -6,7 +7,6 @@ namespace lastikcidükkani
 {
     public partial class satisdet : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public satisdet()
         {
@@ -16,7 +16,7 @@ namespace lastikcidükkani
 
         private void Listele()
         {
-            dataGridView1.DataSource = db.sp_SatisDetay_Listele().ToList();
+            dataGridView1.DataSource = Db.Tablo("sp_SatisDetay_Listele");
         }
 
         // Boş kutu null olur
@@ -29,7 +29,7 @@ namespace lastikcidükkani
         private string YeniStok(int? urunId)
         {
             if (urunId == null) return "";
-            int stok = db.Database.SqlQuery<int>("SELECT StokMiktari FROM Urunler WHERE UrunID = @p0", urunId.Value).FirstOrDefault();
+            int stok = Convert.ToInt32(Db.Deger("SELECT StokMiktari FROM Urunler WHERE UrunID = @UrunID", "@UrunID", urunId.Value));
             return "\nÜrünün yeni stoğu: " + stok;
         }
 
@@ -50,7 +50,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_SatisDetay_Ekle(satisId, adet, SayiYaDaBos(txtUrunID), SayiYaDaBos(txtHizmetID), fiyat);
+                Db.Calistir("sp_SatisDetay_Ekle", "@SatisID", satisId, "@Adet", adet, "@UrunID", SayiYaDaBos(txtUrunID), "@HizmetID", SayiYaDaBos(txtHizmetID), "@BirimFiyat", fiyat);
                 MessageBox.Show("Satış detayı eklendi." + YeniStok(SayiYaDaBos(txtUrunID)));
                 Listele();
             }
@@ -74,7 +74,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_SatisDetay_Guncelle(id, fiyat);
+                Db.Calistir("sp_SatisDetay_Guncelle", "@DetayID", id, "@BirimFiyat", fiyat);
                 MessageBox.Show("Birim fiyat güncellendi.");
                 Listele();
             }
@@ -94,7 +94,7 @@ namespace lastikcidükkani
             int? urunId = SayiYaDaBos(txtUrunID);
             try
             {
-                db.sp_SatisDetay_Sil(id);
+                Db.Calistir("sp_SatisDetay_Sil", "@DetayID", id);
                 MessageBox.Show("Satış detayı silindi." + YeniStok(urunId));
                 Listele();
             }
@@ -127,9 +127,9 @@ namespace lastikcidükkani
             txtSatisID.Text = s.Cells["SatisID"].Value?.ToString();
             // Liste ürün/hizmet ID'sini döndürmediği için tablodan okunur
             int detayId = Convert.ToInt32(s.Cells["DetayID"].Value);
-            var detay = db.SatisDetaylari.AsNoTracking().FirstOrDefault(d => d.DetayID == detayId);
-            txtUrunID.Text = detay?.UrunID?.ToString();
-            txtHizmetID.Text = detay?.HizmetID?.ToString();
+            DataTable detay = Db.Tablo("SELECT UrunID, HizmetID FROM SatisDetaylari WHERE DetayID = @DetayID", "@DetayID", detayId);
+            txtUrunID.Text = detay.Rows.Count > 0 ? detay.Rows[0]["UrunID"].ToString() : "";
+            txtHizmetID.Text = detay.Rows.Count > 0 ? detay.Rows[0]["HizmetID"].ToString() : "";
             txtAdet.Text = s.Cells["Adet"].Value?.ToString();
             txtFiyat.Text = s.Cells["BirimFiyat"].Value?.ToString();
         }

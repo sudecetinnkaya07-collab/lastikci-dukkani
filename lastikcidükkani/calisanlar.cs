@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
@@ -13,27 +14,12 @@ namespace lastikcidükkani
             dataGridView1.DataBindingComplete += Tema.BasliklariDuzelt;
         }
 
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         // Listeyi getirir; arama kutusu doluysa ad, soyad ve göreve göre süzer
         private void Listele()
         {
-            var liste = db.sp_Personel_Listele().ToList();
-            string aranan = txtAra.Text.Trim().ToLower(new CultureInfo("tr-TR"));
-            if (aranan != "")
-            {
-                liste = liste.Where(x =>
-                    Icerir(x.Ad, aranan) ||
-                    Icerir(x.Soyad, aranan) ||
-                    Icerir(x.Gorev, aranan)).ToList();
-            }
-            dataGridView1.DataSource = liste;
-        }
-
-        // Büyük/küçük harf fark etmez (Türkçe İ/ı dahil)
-        private bool Icerir(string metin, string aranan)
-        {
-            return metin != null && metin.ToLower(new CultureInfo("tr-TR")).Contains(aranan);
+            DataTable liste = Db.Tablo("sp_Personel_Listele");
+            dataGridView1.DataSource = Db.Filtrele(liste, txtAra.Text, "Ad", "Soyad", "Gorev");
         }
 
         private void txtAra_TextChanged(object sender, EventArgs e)
@@ -48,25 +34,25 @@ namespace lastikcidükkani
 
         private void btnEkle_Click(object sender, EventArgs e)
         {
-            db.sp_Personel_Ekle(
-                txtAd.Text,
-                txtSoyad.Text,
-                txtGorev.Text,
-                decimal.Parse(txtMaas.Text),
-                dtpIseGiris.Value.Date);
+            Db.Calistir("sp_Personel_Ekle",
+                "@Ad", txtAd.Text,
+                "@Soyad", txtSoyad.Text,
+                "@Gorev", txtGorev.Text,
+                "@Maas", decimal.Parse(txtMaas.Text),
+                "@IseGirisTarihi", dtpIseGiris.Value.Date);
             MessageBox.Show("Personel eklendi.");
             Listele();
         }
 
         private void btnGuncelle_Click(object sender, EventArgs e)
         {
-            db.sp_Personel_Guncelle(
-                int.Parse(txtID.Text),
-                txtAd.Text,
-                txtSoyad.Text,
-                txtGorev.Text,
-                decimal.Parse(txtMaas.Text),
-                dtpIseGiris.Value.Date);
+            Db.Calistir("sp_Personel_Guncelle",
+                "@PersonelID", int.Parse(txtID.Text),
+                "@Ad", txtAd.Text,
+                "@Soyad", txtSoyad.Text,
+                "@Gorev", txtGorev.Text,
+                "@Maas", decimal.Parse(txtMaas.Text),
+                "@IseGirisTarihi", dtpIseGiris.Value.Date);
             MessageBox.Show("Personel güncellendi.");
             Listele();
         }
@@ -80,8 +66,8 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Personel_Sil(id);
-                bool halaVar = db.sp_Personel_Listele().Any(x => x.PersonelID == id);
+                Db.Calistir("sp_Personel_Sil", "@PersonelID", id);
+                bool halaVar = Db.Tablo("sp_Personel_Listele").AsEnumerable().Any(x => x.Field<int>("PersonelID") == id);
                 Listele();
 
                 if (halaVar)
@@ -148,7 +134,7 @@ namespace lastikcidükkani
 
         private void btnZam_Click(object sender, EventArgs e)
         {
-            db.sp_Personel_ZamYap();
+            Db.Calistir("sp_Personel_ZamYap");
             MessageBox.Show("Tüm personele %10 zam yapıldı.");
             Listele();
         }

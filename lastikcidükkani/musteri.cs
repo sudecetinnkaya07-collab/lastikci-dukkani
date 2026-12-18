@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
@@ -13,28 +14,12 @@ namespace lastikcidükkani
             dataGridView1.DataBindingComplete += Tema.BasliklariDuzelt;
         }
 
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         // Listeyi getirir; arama kutusu doluysa ad, soyad, telefon ve plakaya göre süzer
         private void Listele()
         {
-            var liste = db.sp_Musteri_Listele().ToList();
-            string aranan = txtAra.Text.Trim().ToLower(new CultureInfo("tr-TR"));
-            if (aranan != "")
-            {
-                liste = liste.Where(x =>
-                    Icerir(x.Ad, aranan) ||
-                    Icerir(x.Soyad, aranan) ||
-                    Icerir(x.Telefon, aranan) ||
-                    Icerir(x.Plaka, aranan)).ToList();
-            }
-            dataGridView1.DataSource = liste;
-        }
-
-        // Büyük/küçük harf fark etmez (Türkçe İ/ı dahil)
-        private bool Icerir(string metin, string aranan)
-        {
-            return metin != null && metin.ToLower(new CultureInfo("tr-TR")).Contains(aranan);
+            DataTable liste = Db.Tablo("sp_Musteri_Listele");
+            dataGridView1.DataSource = Db.Filtrele(liste, txtAra.Text, "Ad", "Soyad", "Telefon", "Plaka");
         }
 
         private void txtAra_TextChanged(object sender, EventArgs e)
@@ -49,25 +34,25 @@ namespace lastikcidükkani
 
         private void btnEkle_Click(object sender, EventArgs e)
         {
-            db.sp_Musteri_Ekle(
-                txtAd.Text,
-                txtSoyad.Text,
-                txtTelefon.Text,
-                txtPlaka.Text,
-                txtAdres.Text);
+            Db.Calistir("sp_Musteri_Ekle",
+                "@Ad", txtAd.Text,
+                "@Soyad", txtSoyad.Text,
+                "@Telefon", txtTelefon.Text,
+                "@Plaka", txtPlaka.Text,
+                "@Adres", txtAdres.Text);
             MessageBox.Show("Müşteri eklendi.");
             Listele();
         }
 
         private void btnGuncelle_Click(object sender, EventArgs e)
         {
-            db.sp_Musteri_Guncelle(
-                int.Parse(txtID.Text),
-                txtAd.Text,
-                txtSoyad.Text,
-                txtTelefon.Text,
-                txtPlaka.Text,
-                txtAdres.Text);
+            Db.Calistir("sp_Musteri_Guncelle",
+                "@MusteriID", int.Parse(txtID.Text),
+                "@Ad", txtAd.Text,
+                "@Soyad", txtSoyad.Text,
+                "@Telefon", txtTelefon.Text,
+                "@Plaka", txtPlaka.Text,
+                "@Adres", txtAdres.Text);
             MessageBox.Show("Müşteri güncellendi.");
             Listele();
         }
@@ -76,7 +61,7 @@ namespace lastikcidükkani
         {
             try
             {
-                db.sp_Musteri_Sil(int.Parse(txtID.Text));
+                Db.Calistir("sp_Musteri_Sil", "@MusteriID", int.Parse(txtID.Text));
                 MessageBox.Show("Müşteri silindi.");
             }
             catch

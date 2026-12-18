@@ -9,7 +9,6 @@ namespace lastikcidükkani
     // Trigger'ların doldurduğu tabloları gösterir. Sadece okur.
     public partial class gecmis : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public gecmis()
         {
@@ -59,7 +58,7 @@ namespace lastikcidükkani
 
             try
             {
-                using (SqlDataAdapter adaptor = new SqlDataAdapter(sorgu, db.Database.Connection.ConnectionString))
+                using (SqlDataAdapter adaptor = new SqlDataAdapter(sorgu, Db.BaglantiCumlesi))
                 {
                     DataTable tablo = new DataTable();
                     adaptor.Fill(tablo);

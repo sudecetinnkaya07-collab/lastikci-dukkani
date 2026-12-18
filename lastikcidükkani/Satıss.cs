@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -6,7 +7,6 @@ namespace lastikcidükkani
 {
     public partial class Satıss : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public Satıss()
         {
@@ -16,9 +16,7 @@ namespace lastikcidükkani
 
         private void Listele()
         {
-            dataGridView1.DataSource = db.Database
-                .SqlQuery<SatisSatiri>("EXEC sp_Satis_Listele")
-                .ToList();
+            dataGridView1.DataSource = Db.Tablo("sp_Satis_Listele");
         }
 
         private void Satis_Load(object sender, EventArgs e)
@@ -36,7 +34,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Satis_Ekle(musteriId, personelId, DateTime.Now);
+                Db.Calistir("sp_Satis_Ekle", "@MusteriID", musteriId, "@PersonelID", personelId, "@SatisTarihi", DateTime.Now);
                 MessageBox.Show("Satış eklendi.");
                 Listele();
             }
@@ -57,7 +55,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Satis_Guncelle(id, musteriId, personelId, DateTime.Parse(txtTarih.Text));
+                Db.Calistir("sp_Satis_Guncelle", "@SatisID", id, "@MusteriID", musteriId, "@PersonelID", personelId, "@SatisTarihi", DateTime.Parse(txtTarih.Text));
                 MessageBox.Show("Satış güncellendi.");
                 Listele();
             }
@@ -76,7 +74,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Satis_Sil(id);
+                Db.Calistir("sp_Satis_Sil", "@SatisID", id);
                 MessageBox.Show("Satış silindi.");
                 Listele();
             }
@@ -112,15 +110,4 @@ namespace lastikcidükkani
         }
     }
 
-    // Prosedürden gelen bir satır
-    public class SatisSatiri
-    {
-        public int SatisID { get; set; }
-        public int MusteriID { get; set; }
-        public int PersonelID { get; set; }
-        public DateTime SatisTarihi { get; set; }
-        public string Musteri { get; set; }
-        public string Personel { get; set; }
-        public decimal? ToplamTutar { get; set; }
-    }
 }

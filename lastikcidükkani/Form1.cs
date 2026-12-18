@@ -12,7 +12,6 @@ namespace lastikcidükkani
 {
     public partial class Form1 : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public Form1()
         {

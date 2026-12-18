@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -6,7 +7,6 @@ namespace lastikcidükkani
 {
     public partial class stokh : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public stokh()
         {
@@ -19,7 +19,7 @@ namespace lastikcidükkani
             // Ürün listesi: ekranda adı görünür, arkada ID tutulur
             cmbUrun.DisplayMember = "UrunAdi";
             cmbUrun.ValueMember = "UrunID";
-            cmbUrun.DataSource = db.sp_Urun_Listele().ToList();
+            cmbUrun.DataSource = Db.Tablo("sp_Urun_Listele");
             cmbUrun.SelectedIndex = -1;
 
             Listele();
@@ -29,17 +29,17 @@ namespace lastikcidükkani
         private string YeniStok(int? urunId)
         {
             if (urunId == null) return "";
-            int stok = db.Database.SqlQuery<int>("SELECT StokMiktari FROM Urunler WHERE UrunID = @p0", urunId.Value).FirstOrDefault();
+            int stok = Convert.ToInt32(Db.Deger("SELECT StokMiktari FROM Urunler WHERE UrunID = @UrunID", "@UrunID", urunId.Value));
             return "\nÜrünün yeni stoğu: " + stok;
         }
 
         private void Listele()
         {
-            var liste = db.sp_StokHareket_Listele().ToList();
+            DataTable liste = Db.Tablo("sp_StokHareket_Listele");
             dataGridView1.DataSource = liste;
 
             // Tip kutusunu tablodaki mevcut değerlerle doldurur
-            foreach (var tip in liste.Select(x => x.HareketTipi).Distinct())
+            foreach (var tip in liste.AsEnumerable().Select(x => x.Field<string>("HareketTipi")).Distinct())
             {
                 if (!cmbTip.Items.Contains(tip)) cmbTip.Items.Add(tip);
             }
@@ -56,7 +56,7 @@ namespace lastikcidükkani
             try
             {
                 int urunId = (int)cmbUrun.SelectedValue;
-                db.sp_StokHareket_Ekle(urunId, cmbTip.Text.Trim(), miktar, txtAciklama.Text);
+                Db.Calistir("sp_StokHareket_Ekle", "@UrunID", urunId, "@HareketTipi", cmbTip.Text.Trim(), "@Miktar", miktar, "@Aciklama", txtAciklama.Text);
                 MessageBox.Show("Stok hareketi eklendi." + YeniStok(urunId));
                 Listele();
             }
@@ -76,7 +76,7 @@ namespace lastikcidükkani
             try
             {
                 // Prosedür sadece açıklamayı değiştirir
-                db.sp_StokHareket_Guncelle(id, txtAciklama.Text);
+                Db.Calistir("sp_StokHareket_Guncelle", "@HareketID", id, "@Aciklama", txtAciklama.Text);
                 MessageBox.Show("Açıklama güncellendi.");
                 Listele();
             }
@@ -95,7 +95,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_StokHareket_Sil(id);
+                Db.Calistir("sp_StokHareket_Sil", "@HareketID", id);
                 MessageBox.Show("Hareket silindi. (Stok miktarı geri değişmez.)");
                 Listele();
             }

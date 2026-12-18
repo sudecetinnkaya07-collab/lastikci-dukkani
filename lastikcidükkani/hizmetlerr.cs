@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -12,11 +13,10 @@ namespace lastikcidükkani
             dataGridView1.DataBindingComplete += Tema.BasliklariDuzelt;
         }
 
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         private void Listele()
         {
-            dataGridView1.DataSource = db.sp_Hizmet_Listele().ToList();
+            dataGridView1.DataSource = Db.Tablo("sp_Hizmet_Listele");
         }
 
         private void hizmetlerr_Load(object sender, EventArgs e)
@@ -36,7 +36,7 @@ namespace lastikcidükkani
                 MessageBox.Show("Hizmet adı ve geçerli bir fiyat gir.");
                 return;
             }
-            db.sp_Hizmet_Ekle(txtAd.Text, fiyat);
+            Db.Calistir("sp_Hizmet_Ekle", "@HizmetAdi", txtAd.Text, "@Fiyat", fiyat);
             MessageBox.Show("Hizmet eklendi.");
             Listele();
         }
@@ -53,7 +53,7 @@ namespace lastikcidükkani
                 MessageBox.Show("Hizmet adı ve geçerli bir fiyat gir.");
                 return;
             }
-            db.sp_Hizmet_Guncelle(id, txtAd.Text, fiyat);
+            Db.Calistir("sp_Hizmet_Guncelle", "@HizmetID", id, "@HizmetAdi", txtAd.Text, "@Fiyat", fiyat);
             MessageBox.Show("Hizmet güncellendi.");
             Listele();
         }
@@ -67,7 +67,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Hizmet_Sil(id);
+                Db.Calistir("sp_Hizmet_Sil", "@HizmetID", id);
                 MessageBox.Show("Hizmet silindi.");
             }
             catch

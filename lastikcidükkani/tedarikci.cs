@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Windows.Forms;
@@ -7,7 +8,6 @@ namespace lastikcidükkani
 {
     public partial class tedarikci : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public tedarikci()
         {
@@ -22,7 +22,7 @@ namespace lastikcidükkani
 
         private void Listele()
         {
-            dataGridView1.DataSource = db.sp_Tedarikci_Listele().ToList();
+            dataGridView1.DataSource = Db.Tablo("sp_Tedarikci_Listele");
         }
 
         private bool AlanlarDolu()
@@ -40,7 +40,7 @@ namespace lastikcidükkani
             if (!AlanlarDolu()) return;
             try
             {
-                db.sp_Tedarikci_Ekle(txtFirmaAdi.Text.Trim(), txtTelefon.Text.Trim(), txtSehir.Text.Trim());
+                Db.Calistir("sp_Tedarikci_Ekle", "@FirmaAdi", txtFirmaAdi.Text.Trim(), "@Telefon", txtTelefon.Text.Trim(), "@Sehir", txtSehir.Text.Trim());
                 MessageBox.Show("Tedarikçi eklendi.");
                 Listele();
             }
@@ -60,7 +60,7 @@ namespace lastikcidükkani
             if (!AlanlarDolu()) return;
             try
             {
-                db.sp_Tedarikci_Guncelle(id, txtFirmaAdi.Text.Trim(), txtTelefon.Text.Trim(), txtSehir.Text.Trim());
+                Db.Calistir("sp_Tedarikci_Guncelle", "@TedarikciID", id, "@FirmaAdi", txtFirmaAdi.Text.Trim(), "@Telefon", txtTelefon.Text.Trim(), "@Sehir", txtSehir.Text.Trim());
                 MessageBox.Show("Tedarikçi güncellendi.");
                 Listele();
             }
@@ -79,11 +79,11 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Tedarikci_Sil(id);
-                var liste = db.sp_Tedarikci_Listele().ToList();
+                Db.Calistir("sp_Tedarikci_Sil", "@TedarikciID", id);
+                DataTable liste = Db.Tablo("sp_Tedarikci_Listele");
                 dataGridView1.DataSource = liste;
 
-                if (liste.Any(x => x.TedarikciID == id))
+                if (liste.AsEnumerable().Any(x => x.Field<int>("TedarikciID") == id))
                 {
                     MessageBox.Show("Tedarikçi silinemedi.");
                 }

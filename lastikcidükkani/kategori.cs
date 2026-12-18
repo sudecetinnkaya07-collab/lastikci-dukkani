@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -6,7 +7,6 @@ namespace lastikcidükkani
 {
     public partial class kategori : Form
     {
-        LastikciDukkaniDBEntities db = new LastikciDukkaniDBEntities();
 
         public kategori()
         {
@@ -16,7 +16,7 @@ namespace lastikcidükkani
 
         private void Listele()
         {
-            dataGridView1.DataSource = db.sp_Kategori_Listele().ToList();
+            dataGridView1.DataSource = Db.Tablo("sp_Kategori_Listele");
         }
 
         private void kategori_Load(object sender, EventArgs e)
@@ -31,7 +31,7 @@ namespace lastikcidükkani
                 MessageBox.Show("Kategori adı gir.");
                 return;
             }
-            db.sp_Kategori_Ekle(txtAd.Text);
+            Db.Calistir("sp_Kategori_Ekle", "@KategoriAdi", txtAd.Text);
             MessageBox.Show("Kategori eklendi.");
             Listele();
         }
@@ -43,7 +43,7 @@ namespace lastikcidükkani
                 MessageBox.Show("Listeden bir kategori seç ve adını gir.");
                 return;
             }
-            db.sp_Kategori_Guncelle(id, txtAd.Text);
+            Db.Calistir("sp_Kategori_Guncelle", "@KategoriID", id, "@KategoriAdi", txtAd.Text);
             MessageBox.Show("Kategori güncellendi.");
             Listele();
         }
@@ -57,7 +57,7 @@ namespace lastikcidükkani
             }
             try
             {
-                db.sp_Kategori_Sil(id);
+                Db.Calistir("sp_Kategori_Sil", "@KategoriID", id);
                 MessageBox.Show("Kategori silindi.");
             }
             catch
