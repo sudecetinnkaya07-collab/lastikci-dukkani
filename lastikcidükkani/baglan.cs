@@ -18,7 +18,7 @@ namespace lastikcidükkani
             {
                 if (Db.BaglantiAcik())
                 {
-                    MessageBox.Show("1 saniye sonra yönlendirileceksiniz.", "Bağlantı AÇIK",
+                    MessageBox.Show("1 saniye sonra ana menüye yönlendirileceksiniz.", "Bağlantı AÇIK",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                     Thread.Sleep(1000);
 
