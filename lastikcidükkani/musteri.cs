@@ -11,6 +11,7 @@ namespace lastikcidükkani
         public musteri()
         {
             InitializeComponent();
+            Tema.Uygula(this);
             dataGridView1.DataBindingComplete += Tema.BasliklariDuzelt;
         }
 

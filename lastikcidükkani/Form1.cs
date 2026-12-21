@@ -1,100 +1,410 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace lastikcidükkani
 {
+    // Ana ekran: solda menü, üstte özet kutuları, altta son satışlar ve kritik stok tabloları.
     public partial class Form1 : Form
     {
+        private Label lblSaat;
+        private Label lblUrunSayisi, lblKritikSayisi, lblStokAdedi, lblMusteriSayisi, lblCiro;
+        private DataGridView dgvSatislar, dgvKritik;
+        private Label lblBaglanti;
+        private Timer saat;
+        private DateTime sonYenileme = DateTime.MinValue;
 
         public Form1()
         {
             InitializeComponent();
+            ArayuzuKur();
         }
-        
+
         private void Form1_Load(object sender, EventArgs e)
         {
-
+            Yenile();
         }
 
-        private void button2_Click(object sender, EventArgs e)
-        {
-            //MÜSTERİ TABLOSU AÇILIR
-            musteri musteriForm = new musteri();
-            musteriForm.Show();
+        // ---------- Arayüz ----------
 
+        private void ArayuzuKur()
+        {
+            this.BackColor = Tema.Zemin;
+            this.ForeColor = Tema.Yazi;
+            this.Font = new Font("Segoe UI", 9F);
+
+            Panel govde = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin, Padding = new Padding(24, 0, 24, 24) };
+            Panel yan = YanMenuKur();
+            this.Controls.Add(govde);
+            this.Controls.Add(yan);
+
+            // Gövde: önce tablolar, sonra kutular, en son başlık (en üstte durur)
+            TableLayoutPanel tablolar = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = Tema.Zemin
+            };
+            tablolar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
+            tablolar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
+            tablolar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tablolar.Controls.Add(TabloKarti("Son Satışlar", "En yeni 8 satış", out dgvSatislar), 0, 0);
+            tablolar.Controls.Add(TabloKarti("Kritik Stoktaki Ürünler", "Stok, kritik seviyenin altına düşenler", out dgvKritik), 1, 0);
+            dgvSatislar.DataBindingComplete += Tema.BasliklariDuzelt;
+            dgvKritik.DataBindingComplete += Tema.BasliklariDuzelt;
+
+            TableLayoutPanel kutular = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 118,
+                ColumnCount = 5,
+                RowCount = 1,
+                BackColor = Tema.Zemin,
+                Padding = new Padding(0, 6, 0, 18)
+            };
+            for (int i = 0; i < 5; i++) kutular.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+            kutular.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            kutular.Controls.Add(OzetKutusu("TOPLAM ÜRÜN ÇEŞİDİ", Tema.Vurgu, out lblUrunSayisi), 0, 0);
+            kutular.Controls.Add(OzetKutusu("KRİTİK STOK", Tema.Kirmizi, out lblKritikSayisi), 1, 0);
+            kutular.Controls.Add(OzetKutusu("TOPLAM STOK ADEDİ", Tema.Mor, out lblStokAdedi), 2, 0);
+            kutular.Controls.Add(OzetKutusu("MÜŞTERİ SAYISI", Tema.Turuncu, out lblMusteriSayisi), 3, 0);
+            kutular.Controls.Add(OzetKutusu("TOPLAM CİRO (TL)", Tema.Yesil, out lblCiro), 4, 0);
+
+            Panel baslik = BaslikKur();
+
+            govde.Controls.Add(tablolar);
+            govde.Controls.Add(kutular);
+            govde.Controls.Add(baslik);
+
+            saat = new Timer { Interval = 1000 };
+            saat.Tick += (s, e) => lblSaat.Text = DateTime.Now.ToString("dd.MM.yyyy  •  HH:mm:ss");
+            saat.Start();
+            lblSaat.Text = DateTime.Now.ToString("dd.MM.yyyy  •  HH:mm:ss");
+
+            // Başka formdan dönünce rakamlar güncellensin
+            this.Activated += (s, e) =>
+            {
+                if ((DateTime.Now - sonYenileme).TotalSeconds > 2) Yenile();
+            };
         }
 
-        private void button1_Click(object sender, EventArgs e)
+        private Panel YanMenuKur()
         {
-            //ÇALIŞANLAR TABLOSU AÇILIR
-            calisanlar calisanlarForm = new calisanlar();
-            calisanlarForm.Show();
+            Panel yan = new Panel { Dock = DockStyle.Left, Width = 246, BackColor = Tema.Yan };
 
+            // Dock = Top/Bottom olduğu için alttan yukarı eklenir
+            Panel cikis = MenuOgesi("\uE7E8", "Çıkış Yap", Tema.Kirmizi, false);
+            cikis.Dock = DockStyle.Bottom;
+            cikis.Height = 52;
+            TiklamaBagla(cikis, () => Application.Exit());
+            yan.Controls.Add(cikis);
 
+            // Başlık (null) = grup yazısı, diğerleri menü öğesi
+            object[][] menu =
+            {
+                new object[] { "GENEL" },
+                new object[] { "\uE80F", "Ana Sayfa", (Action)(() => Yenile()), true },
+                new object[] { "KAYITLAR" },
+                new object[] { "\uE716", "Müşteriler", (Action)(() => new musteri().Show()), false },
+                new object[] { "\uE77B", "Çalışanlar", (Action)(() => new calisanlar().Show()), false },
+                new object[] { "\uE90F", "Hizmetler", (Action)(() => new hizmetlerr().Show()), false },
+                new object[] { "\uE8FD", "Kategoriler", (Action)(() => new kategori().Show()), false },
+                new object[] { "\uE774", "Tedarikçiler", (Action)(() => new tedarikci().Show()), false },
+                new object[] { "STOK VE SATIŞ" },
+                new object[] { "\uE719", "Ürünler", (Action)(() => new urun().Show()), false },
+                new object[] { "\uE7BF", "Satışlar", (Action)(() => new Satıss().Show()), false },
+                new object[] { "\uE8A5", "Satış Detayları", (Action)(() => new satisdet().Show()), false },
+                new object[] { "\uE895", "Stok Hareketleri", (Action)(() => new stokh().Show()), false },
+                new object[] { "\uE81C", "Geçmiş Kayıtlar", (Action)(() => new gecmis().Show()), false }
+            };
+            for (int i = menu.Length - 1; i >= 0; i--)
+            {
+                object[] o = menu[i];
+                if (o.Length == 1)
+                {
+                    Label g = new Label
+                    {
+                        Text = (string)o[0],
+                        Dock = DockStyle.Top,
+                        Height = 34,
+                        TextAlign = ContentAlignment.BottomLeft,
+                        Padding = new Padding(26, 0, 0, 6),
+                        Font = new Font("Segoe UI", 8F, FontStyle.Bold),
+                        ForeColor = Tema.Soluk,
+                        BackColor = Tema.Yan
+                    };
+                    yan.Controls.Add(g);
+                }
+                else
+                {
+                    Panel p = MenuOgesi((string)o[0], (string)o[1], Tema.Yan, (bool)o[3]);
+                    p.Dock = DockStyle.Top;
+                    TiklamaBagla(p, (Action)o[2]);
+                    yan.Controls.Add(p);
+                }
+            }
+
+            Panel logo = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Tema.Yan };
+            Label l1 = new Label
+            {
+                Text = "LASTİKÇİ",
+                Font = new Font("Segoe UI", 19F, FontStyle.Bold),
+                ForeColor = Tema.Vurgu,
+                AutoSize = true,
+                Location = new Point(22, 18),
+                BackColor = Color.Transparent
+            };
+            Label l2 = new Label
+            {
+                Text = "DÜKKAN YÖNETİM PANELİ",
+                Font = new Font("Segoe UI", 8F, FontStyle.Bold),
+                ForeColor = Tema.Soluk,
+                AutoSize = true,
+                Location = new Point(25, 58),
+                BackColor = Color.Transparent
+            };
+            Panel ayrac = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Tema.Cizgi };
+            logo.Controls.Add(l1);
+            logo.Controls.Add(l2);
+            logo.Controls.Add(ayrac);
+            yan.Controls.Add(logo);
+            return yan;
         }
 
-        private void button3_Click(object sender, EventArgs e)
+        // Soldan renkli şerit, simge ve yazıdan oluşan menü öğesi; üzerine gelince ve seçiliyken renklenir
+        private Panel MenuOgesi(string simge, string yazi, Color vurgu, bool secili)
         {
-            //HİZMETLER TABLOSU AÇILIR
-            hizmetlerr hizmetlerForm = new hizmetlerr();
-            hizmetlerForm.Show();
+            bool kirmizi = vurgu == Tema.Kirmizi;
+            Color zemin = secili ? Tema.Kart : Tema.Yan;
+            Panel p = new Panel { Height = 42, BackColor = zemin, Cursor = Cursors.Hand };
+            Panel serit = new Panel { Dock = DockStyle.Left, Width = 4, BackColor = secili ? Tema.Vurgu : zemin, Enabled = false };
+            Label ik = new Label
+            {
+                Text = simge,
+                Font = new Font("Segoe MDL2 Assets", 12F),
+                ForeColor = kirmizi ? Tema.Kirmizi : (secili ? Tema.Vurgu : Tema.Soluk),
+                AutoSize = false,
+                Size = new Size(30, 42),
+                Location = new Point(24, 0),
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent
+            };
+            Label yz = new Label
+            {
+                Text = yazi,
+                Font = new Font("Segoe UI", 10F, secili ? FontStyle.Bold : FontStyle.Regular),
+                ForeColor = kirmizi ? Tema.Kirmizi : (secili ? Color.White : Tema.Yazi),
+                AutoSize = false,
+                Size = new Size(160, 42),
+                Location = new Point(62, 0),
+                TextAlign = ContentAlignment.MiddleLeft,
+                BackColor = Color.Transparent
+            };
+            p.Controls.Add(yz);
+            p.Controls.Add(ik);
+            p.Controls.Add(serit);
 
+            EventHandler gir = (s, e) =>
+            {
+                if (secili) return;
+                p.BackColor = Tema.Kart;
+                serit.BackColor = kirmizi ? Tema.Kirmizi : Tema.Cizgi;
+            };
+            EventHandler cik = (s, e) =>
+            {
+                if (secili) return;
+                if (p.ClientRectangle.Contains(p.PointToClient(Cursor.Position))) return;
+                p.BackColor = Tema.Yan;
+                serit.BackColor = Tema.Yan;
+            };
+            foreach (Control c in new Control[] { p, ik, yz })
+            {
+                c.MouseEnter += gir;
+                c.MouseLeave += cik;
+            }
+            return p;
         }
 
-        private void button4_Click(object sender, EventArgs e)
+        private void TiklamaBagla(Panel p, Action islem)
         {
-            
-            kategori kategorilerForm = new kategori();
-            kategorilerForm.Show();
+            foreach (Control c in p.Controls)
+                if (c.Enabled) c.Click += (s, e) => islem();
+            p.Click += (s, e) => islem();
         }
 
-        private void button5_Click(object sender, EventArgs e)
+        private Panel BaslikKur()
         {
-            //satışlar tablosu açılır
-            satisdet satislarForm = new satisdet();
-            satislarForm.Show();
+            Panel baslik = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Tema.Zemin };
+            Label t = new Label
+            {
+                Text = "Ana Sayfa",
+                Font = new Font("Segoe UI", 18F, FontStyle.Bold),
+                ForeColor = Color.White,
+                AutoSize = true,
+                Location = new Point(0, 22),
+                BackColor = Color.Transparent
+            };
+            Label a = new Label
+            {
+                Text = "Stok, satış ve müşteri özeti (tetikleyiciler otomatik kayıt tutar)",
+                Font = new Font("Segoe UI", 9F),
+                ForeColor = Tema.Soluk,
+                AutoSize = true,
+                Location = new Point(2, 58),
+                BackColor = Color.Transparent
+            };
+            lblBaglanti = new Label
+            {
+                Text = "● LastikciDukkaniDB bağlı",
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                ForeColor = Tema.Vurgu,
+                AutoSize = true,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                BackColor = Color.Transparent
+            };
+            lblSaat = new Label
+            {
+                Font = new Font("Segoe UI", 9F),
+                ForeColor = Tema.Soluk,
+                AutoSize = true,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                BackColor = Color.Transparent
+            };
+            baslik.Controls.Add(t);
+            baslik.Controls.Add(a);
+            baslik.Controls.Add(lblBaglanti);
+            baslik.Controls.Add(lblSaat);
+            // Sağ üst köşeye hizala
+            baslik.Resize += (s, e) => SagaHizala(baslik);
+            lblSaat.Text = DateTime.Now.ToString("dd.MM.yyyy  •  HH:mm:ss");
+            SagaHizala(baslik);
+            lblSaat.TextChanged += (s, e) => SagaHizala(baslik);
+            return baslik;
         }
 
-        private void button6_Click(object sender, EventArgs e)
+        private void SagaHizala(Panel baslik)
         {
-            //SATIŞALAR AÇILIR
-            Satıss satisForm = new Satıss();
-            satisForm.Show();
+            if (lblBaglanti == null || lblSaat == null) return;
+            lblBaglanti.Location = new Point(baslik.Width - lblBaglanti.Width, 26);
+            lblSaat.Location = new Point(baslik.Width - lblSaat.Width, 52);
         }
 
-        private void button7_Click(object sender, EventArgs e)
+        private Panel OzetKutusu(string baslik, Color renk, out Label deger)
         {
-            //STOK HAREKETLERİ AÇILIR
-            stokh stokForm = new stokh();
-            stokForm.Show();
+            Panel kart = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Kart, Margin = new Padding(0, 0, 14, 0) };
+            Panel serit = new Panel { Dock = DockStyle.Left, Width = 5, BackColor = renk };
+            Label b = new Label
+            {
+                Text = baslik,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = Tema.Soluk,
+                AutoSize = true,
+                Location = new Point(18, 16),
+                BackColor = Color.Transparent
+            };
+            deger = new Label
+            {
+                Text = "-",
+                Font = new Font("Segoe UI", 22F, FontStyle.Bold),
+                ForeColor = Color.White,
+                AutoSize = true,
+                Location = new Point(16, 40),
+                BackColor = Color.Transparent
+            };
+            kart.Controls.Add(deger);
+            kart.Controls.Add(b);
+            kart.Controls.Add(serit);
+            return kart;
         }
 
-        private void button8_Click(object sender, EventArgs e)
+        private Panel TabloKarti(string baslik, string altBaslik, out DataGridView tablo)
         {
-            //ÜRÜNLER AÇILIR
-            urun urunForm = new urun();
-            urunForm.Show();
+            Panel kart = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Kart, Margin = new Padding(0, 0, 14, 0), Padding = new Padding(16, 8, 16, 16) };
+            Label b = new Label
+            {
+                Text = baslik,
+                Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+                ForeColor = Color.White,
+                AutoSize = false,
+                Dock = DockStyle.Top,
+                Height = 30,
+                BackColor = Color.Transparent
+            };
+            Label a = new Label
+            {
+                Text = altBaslik,
+                Font = new Font("Segoe UI", 9F),
+                ForeColor = Tema.Soluk,
+                AutoSize = false,
+                Dock = DockStyle.Top,
+                Height = 24,
+                BackColor = Color.Transparent
+            };
+            DataGridView g = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                RowTemplate = { Height = 30 }
+            };
+            Tema.TabloBoya(g);
+            g.BackgroundColor = Tema.Kart;
+            g.DefaultCellStyle.BackColor = Tema.Kart;
+            g.ColumnHeadersHeight = 34;
+            g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            kart.Controls.Add(g);
+            kart.Controls.Add(a);
+            kart.Controls.Add(b);
+            tablo = g;
+            return kart;
         }
 
-        private void button9_Click(object sender, EventArgs e)
-        {
-            //TEDARİKÇİLER AÇILIR
-            tedarikci tedarikciForm = new tedarikci();
-            tedarikciForm.Show();
-        }
+        // ---------- Veri ----------
 
-        private void button10_Click(object sender, EventArgs e)
+        private void Yenile()
         {
-            //GEÇMİŞ KAYITLARI AÇILIR
-            gecmis gecmisForm = new gecmis();
-            gecmisForm.Show();
+            try
+            {
+                lblUrunSayisi.Text = Db.Deger("SELECT COUNT(*) FROM Urunler WHERE Aktif = 1").ToString();
+                lblKritikSayisi.Text = Db.Deger("SELECT COUNT(*) FROM Urunler WHERE Aktif = 1 AND StokMiktari <= KritikStok").ToString();
+                lblStokAdedi.Text = Db.Deger("SELECT ISNULL(SUM(StokMiktari), 0) FROM Urunler WHERE Aktif = 1").ToString();
+                lblMusteriSayisi.Text = Db.Deger("SELECT COUNT(*) FROM Musteriler").ToString();
+                decimal ciro = Convert.ToDecimal(Db.Deger("SELECT ISNULL(SUM(ToplamTutar), 0) FROM Satislar"));
+                lblCiro.Text = ciro.ToString("N2");
+
+                DataTable satislar = Db.Tablo(
+                    "SELECT TOP 8 s.SatisTarihi, m.Ad + N' ' + m.Soyad AS Musteri, s.ToplamTutar " +
+                    "FROM Satislar AS s INNER JOIN Musteriler AS m ON s.MusteriID = m.MusteriID " +
+                    "ORDER BY s.SatisTarihi DESC");
+                dgvSatislar.DataSource = satislar;
+                if (dgvSatislar.Columns.Contains("SatisTarihi")) dgvSatislar.Columns["SatisTarihi"].DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
+                if (dgvSatislar.Columns.Contains("ToplamTutar")) dgvSatislar.Columns["ToplamTutar"].DefaultCellStyle.Format = "N2";
+
+                dgvKritik.DataSource = Db.Tablo(
+                    "SELECT UrunAdi, Marka, StokMiktari, KritikStok FROM Urunler " +
+                    "WHERE Aktif = 1 AND StokMiktari <= KritikStok ORDER BY StokMiktari");
+
+                dgvSatislar.ClearSelection();
+                dgvKritik.ClearSelection();
+                lblBaglanti.Text = "● LastikciDukkaniDB bağlı";
+                lblBaglanti.ForeColor = Tema.Vurgu;
+                sonYenileme = DateTime.Now;
+            }
+            catch (Exception ex)
+            {
+                lblBaglanti.Text = "● Bağlantı hatası";
+                lblBaglanti.ForeColor = Tema.Kirmizi;
+                MessageBox.Show("Ana sayfa verileri okunamadı: " + ex.GetBaseException().Message,
+                    "Hata", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            SagaHizala((Panel)lblBaglanti.Parent);
         }
     }
 }

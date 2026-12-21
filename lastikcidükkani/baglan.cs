@@ -10,6 +10,7 @@ namespace lastikcidükkani
         public baglan()
         {
             InitializeComponent();
+            Tema.Uygula(this);
         }
 
         private void btnBaglan_Click(object sender, EventArgs e)

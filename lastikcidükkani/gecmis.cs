@@ -13,6 +13,7 @@ namespace lastikcidükkani
         public gecmis()
         {
             InitializeComponent();
+            Tema.Uygula(this);
             dataGridView1.DataBindingComplete += TarihleriDuzelt;
         }
 

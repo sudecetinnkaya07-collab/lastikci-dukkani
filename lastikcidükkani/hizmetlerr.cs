@@ -10,6 +10,7 @@ namespace lastikcidükkani
         public hizmetlerr()
         {
             InitializeComponent();
+            Tema.Uygula(this);
             dataGridView1.DataBindingComplete += Tema.BasliklariDuzelt;
         }
 
