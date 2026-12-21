@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Data;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace lastikcidükkani
@@ -12,12 +13,19 @@ namespace lastikcidükkani
         private Label lblUrunSayisi, lblKritikSayisi, lblStokAdedi, lblMusteriSayisi, lblCiro;
         private DataGridView dgvSatislar, dgvKritik;
         private Label lblBaglanti;
+        private Button btnBuyut;
+
+        [DllImport("user32.dll")] private static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
         private Timer saat;
         private DateTime sonYenileme = DateTime.MinValue;
 
         public Form1()
         {
             InitializeComponent();
+            // Windows başlık çubuğu yok; küçült / büyüt / kapat düğmeleri uygulamanın içinde
+            this.FormBorderStyle = FormBorderStyle.None;
+            this.MaximizedBounds = Screen.PrimaryScreen.WorkingArea;
             ArayuzuKur();
         }
 
@@ -39,6 +47,7 @@ namespace lastikcidükkani
             Panel yan = YanMenuKur();
             this.Controls.Add(govde);
             this.Controls.Add(yan);
+            this.Controls.Add(UstCubukKur());
 
             // Gövde: önce tablolar, sonra kutular, en son başlık (en üstte durur)
             TableLayoutPanel tablolar = new TableLayoutPanel
@@ -89,6 +98,55 @@ namespace lastikcidükkani
             {
                 if ((DateTime.Now - sonYenileme).TotalSeconds > 2) Yenile();
             };
+        }
+
+        // İnce üst şerit: sürükleyerek pencereyi taşı, sağda küçült / büyüt / kapat
+        private Panel UstCubukKur()
+        {
+            Panel bar = new Panel { Dock = DockStyle.Top, Height = 38, BackColor = Tema.Yan };
+            bar.MouseDown += PencereTasi;
+            bar.DoubleClick += (s, e) => BuyutKucult();
+
+            bar.Controls.Add(PencereDugmesi("\uE921", Color.FromArgb(48, 60, 88), () => this.WindowState = FormWindowState.Minimized));
+            btnBuyut = PencereDugmesi("\uE922", Color.FromArgb(48, 60, 88), BuyutKucult);
+            bar.Controls.Add(btnBuyut);
+            bar.Controls.Add(PencereDugmesi("\uE8BB", Tema.Kirmizi, () => Application.Exit()));
+            this.Resize += (s, e) => btnBuyut.Text = this.WindowState == FormWindowState.Maximized ? "\uE923" : "\uE922";
+            return bar;
+        }
+
+        private Button PencereDugmesi(string simge, Color ustundeyken, Action islem)
+        {
+            Button b = new Button
+            {
+                Text = simge,
+                Font = new Font("Segoe MDL2 Assets", 10F),
+                Dock = DockStyle.Right,
+                Width = 56,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Tema.Yan,
+                ForeColor = Tema.Yazi,
+                Cursor = Cursors.Hand,
+                TabStop = false
+            };
+            b.FlatAppearance.BorderSize = 0;
+            b.FlatAppearance.MouseOverBackColor = ustundeyken;
+            b.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(ustundeyken, 0.1f);
+            b.UseVisualStyleBackColor = false;
+            b.Click += (s, e) => islem();
+            return b;
+        }
+
+        private void BuyutKucult()
+        {
+            this.WindowState = this.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+        }
+
+        private void PencereTasi(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            ReleaseCapture();
+            SendMessage(this.Handle, 0xA1, 0x2, 0);
         }
 
         private Panel YanMenuKur()
@@ -277,6 +335,8 @@ namespace lastikcidükkani
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 BackColor = Color.Transparent
             };
+            baslik.MouseDown += PencereTasi;
+            t.MouseDown += PencereTasi;
             baslik.Controls.Add(t);
             baslik.Controls.Add(a);
             baslik.Controls.Add(lblBaglanti);
