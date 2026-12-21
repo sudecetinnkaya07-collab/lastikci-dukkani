@@ -23,6 +23,7 @@ namespace lastikcidükkani
 
         private void Form1_Load(object sender, EventArgs e)
         {
+            this.WindowState = FormWindowState.Maximized;
             Yenile();
         }
 
@@ -32,7 +33,7 @@ namespace lastikcidükkani
         {
             this.BackColor = Tema.Zemin;
             this.ForeColor = Tema.Yazi;
-            this.Font = new Font("Segoe UI", 9F);
+            this.Font = new Font("Segoe UI", 10.5F);
 
             Panel govde = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin, Padding = new Padding(24, 0, 24, 24) };
             Panel yan = YanMenuKur();
@@ -58,7 +59,7 @@ namespace lastikcidükkani
             TableLayoutPanel kutular = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 118,
+                Height = 140,
                 ColumnCount = 5,
                 RowCount = 1,
                 BackColor = Tema.Zemin,
@@ -92,12 +93,12 @@ namespace lastikcidükkani
 
         private Panel YanMenuKur()
         {
-            Panel yan = new Panel { Dock = DockStyle.Left, Width = 246, BackColor = Tema.Yan };
+            Panel yan = new Panel { Dock = DockStyle.Left, Width = 270, BackColor = Tema.Yan };
 
             // Dock = Top/Bottom olduğu için alttan yukarı eklenir
             Panel cikis = MenuOgesi("\uE7E8", "Çıkış Yap", Tema.Kirmizi, false);
             cikis.Dock = DockStyle.Bottom;
-            cikis.Height = 52;
+            cikis.Height = 56;
             TiklamaBagla(cikis, () => Application.Exit());
             yan.Controls.Add(cikis);
 
@@ -128,10 +129,10 @@ namespace lastikcidükkani
                     {
                         Text = (string)o[0],
                         Dock = DockStyle.Top,
-                        Height = 34,
+                        Height = 40,
                         TextAlign = ContentAlignment.BottomLeft,
                         Padding = new Padding(26, 0, 0, 6),
-                        Font = new Font("Segoe UI", 8F, FontStyle.Bold),
+                        Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                         ForeColor = Tema.Soluk,
                         BackColor = Tema.Yan
                     };
@@ -146,11 +147,11 @@ namespace lastikcidükkani
                 }
             }
 
-            Panel logo = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Tema.Yan };
+            Panel logo = new Panel { Dock = DockStyle.Top, Height = 104, BackColor = Tema.Yan };
             Label l1 = new Label
             {
                 Text = "LASTİKÇİ",
-                Font = new Font("Segoe UI", 19F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 22F, FontStyle.Bold),
                 ForeColor = Tema.Vurgu,
                 AutoSize = true,
                 Location = new Point(22, 18),
@@ -159,10 +160,10 @@ namespace lastikcidükkani
             Label l2 = new Label
             {
                 Text = "DÜKKAN YÖNETİM PANELİ",
-                Font = new Font("Segoe UI", 8F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 ForeColor = Tema.Soluk,
                 AutoSize = true,
-                Location = new Point(25, 58),
+                Location = new Point(25, 66),
                 BackColor = Color.Transparent
             };
             Panel ayrac = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Tema.Cizgi };
@@ -177,16 +178,16 @@ namespace lastikcidükkani
         private Panel MenuOgesi(string simge, string yazi, Color vurgu, bool secili)
         {
             bool kirmizi = vurgu == Tema.Kirmizi;
-            Color zemin = secili ? Tema.Kart : Tema.Yan;
-            Panel p = new Panel { Height = 42, BackColor = zemin, Cursor = Cursors.Hand };
+            Color zemin = secili ? Color.FromArgb(22, 52, 64) : Tema.Yan;
+            Panel p = new Panel { Height = 50, BackColor = zemin, Cursor = Cursors.Hand };
             Panel serit = new Panel { Dock = DockStyle.Left, Width = 4, BackColor = secili ? Tema.Vurgu : zemin, Enabled = false };
             Label ik = new Label
             {
                 Text = simge,
-                Font = new Font("Segoe MDL2 Assets", 12F),
+                Font = new Font("Segoe MDL2 Assets", 14F),
                 ForeColor = kirmizi ? Tema.Kirmizi : (secili ? Tema.Vurgu : Tema.Soluk),
                 AutoSize = false,
-                Size = new Size(30, 42),
+                Size = new Size(36, 50),
                 Location = new Point(24, 0),
                 TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = Color.Transparent
@@ -194,11 +195,11 @@ namespace lastikcidükkani
             Label yz = new Label
             {
                 Text = yazi,
-                Font = new Font("Segoe UI", 10F, secili ? FontStyle.Bold : FontStyle.Regular),
+                Font = new Font("Segoe UI", 12F, secili ? FontStyle.Bold : FontStyle.Regular),
                 ForeColor = kirmizi ? Tema.Kirmizi : (secili ? Color.White : Tema.Yazi),
                 AutoSize = false,
-                Size = new Size(160, 42),
-                Location = new Point(62, 0),
+                Size = new Size(190, 50),
+                Location = new Point(68, 0),
                 TextAlign = ContentAlignment.MiddleLeft,
                 BackColor = Color.Transparent
             };
@@ -209,8 +210,10 @@ namespace lastikcidükkani
             EventHandler gir = (s, e) =>
             {
                 if (secili) return;
-                p.BackColor = Tema.Kart;
-                serit.BackColor = kirmizi ? Tema.Kirmizi : Tema.Cizgi;
+                p.BackColor = kirmizi ? Color.FromArgb(52, 30, 40) : Color.FromArgb(30, 44, 70);
+                serit.BackColor = kirmizi ? Tema.Kirmizi : Tema.Vurgu;
+                yz.ForeColor = Color.White;
+                if (!kirmizi) ik.ForeColor = Tema.Vurgu;
             };
             EventHandler cik = (s, e) =>
             {
@@ -218,6 +221,8 @@ namespace lastikcidükkani
                 if (p.ClientRectangle.Contains(p.PointToClient(Cursor.Position))) return;
                 p.BackColor = Tema.Yan;
                 serit.BackColor = Tema.Yan;
+                yz.ForeColor = kirmizi ? Tema.Kirmizi : Tema.Yazi;
+                ik.ForeColor = kirmizi ? Tema.Kirmizi : Tema.Soluk;
             };
             foreach (Control c in new Control[] { p, ik, yz })
             {
@@ -236,29 +241,29 @@ namespace lastikcidükkani
 
         private Panel BaslikKur()
         {
-            Panel baslik = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Tema.Zemin };
+            Panel baslik = new Panel { Dock = DockStyle.Top, Height = 104, BackColor = Tema.Zemin };
             Label t = new Label
             {
                 Text = "Ana Sayfa",
-                Font = new Font("Segoe UI", 18F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 22F, FontStyle.Bold),
                 ForeColor = Color.White,
                 AutoSize = true,
-                Location = new Point(0, 22),
+                Location = new Point(0, 20),
                 BackColor = Color.Transparent
             };
             Label a = new Label
             {
                 Text = "Stok, satış ve müşteri özeti (tetikleyiciler otomatik kayıt tutar)",
-                Font = new Font("Segoe UI", 9F),
+                Font = new Font("Segoe UI", 11F),
                 ForeColor = Tema.Soluk,
                 AutoSize = true,
-                Location = new Point(2, 58),
+                Location = new Point(2, 68),
                 BackColor = Color.Transparent
             };
             lblBaglanti = new Label
             {
                 Text = "● LastikciDukkaniDB bağlı",
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
                 ForeColor = Tema.Vurgu,
                 AutoSize = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
@@ -266,7 +271,7 @@ namespace lastikcidükkani
             };
             lblSaat = new Label
             {
-                Font = new Font("Segoe UI", 9F),
+                Font = new Font("Segoe UI", 11F),
                 ForeColor = Tema.Soluk,
                 AutoSize = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
@@ -287,8 +292,8 @@ namespace lastikcidükkani
         private void SagaHizala(Panel baslik)
         {
             if (lblBaglanti == null || lblSaat == null) return;
-            lblBaglanti.Location = new Point(baslik.Width - lblBaglanti.Width, 26);
-            lblSaat.Location = new Point(baslik.Width - lblSaat.Width, 52);
+            lblBaglanti.Location = new Point(baslik.Width - lblBaglanti.Width, 24);
+            lblSaat.Location = new Point(baslik.Width - lblSaat.Width, 54);
         }
 
         private Panel OzetKutusu(string baslik, Color renk, out Label deger)
@@ -298,19 +303,19 @@ namespace lastikcidükkani
             Label b = new Label
             {
                 Text = baslik,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                 ForeColor = Tema.Soluk,
                 AutoSize = true,
-                Location = new Point(18, 16),
+                Location = new Point(18, 18),
                 BackColor = Color.Transparent
             };
             deger = new Label
             {
                 Text = "-",
-                Font = new Font("Segoe UI", 22F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 28F, FontStyle.Bold),
                 ForeColor = Color.White,
                 AutoSize = true,
-                Location = new Point(16, 40),
+                Location = new Point(16, 46),
                 BackColor = Color.Transparent
             };
             kart.Controls.Add(deger);
@@ -325,21 +330,21 @@ namespace lastikcidükkani
             Label b = new Label
             {
                 Text = baslik,
-                Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 14F, FontStyle.Bold),
                 ForeColor = Color.White,
                 AutoSize = false,
                 Dock = DockStyle.Top,
-                Height = 30,
+                Height = 34,
                 BackColor = Color.Transparent
             };
             Label a = new Label
             {
                 Text = altBaslik,
-                Font = new Font("Segoe UI", 9F),
+                Font = new Font("Segoe UI", 10.5F),
                 ForeColor = Tema.Soluk,
                 AutoSize = false,
                 Dock = DockStyle.Top,
-                Height = 24,
+                Height = 28,
                 BackColor = Color.Transparent
             };
             DataGridView g = new DataGridView
@@ -352,12 +357,12 @@ namespace lastikcidükkani
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowTemplate = { Height = 30 }
+                RowTemplate = { Height = 34 }
             };
             Tema.TabloBoya(g);
             g.BackgroundColor = Tema.Kart;
             g.DefaultCellStyle.BackColor = Tema.Kart;
-            g.ColumnHeadersHeight = 34;
+            g.ColumnHeadersHeight = 40;
             g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             kart.Controls.Add(g);
             kart.Controls.Add(a);

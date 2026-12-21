@@ -60,6 +60,7 @@ namespace lastikcidükkani
         {
             foreach (Control c in ana.Controls)
             {
+                Buyut(c);
                 if (c is Button) ButonBoya((Button)c, ButonRengi(c.Name));
                 else if (c is DataGridView) TabloBoya((DataGridView)c);
                 else if (c is TextBox)
@@ -116,6 +117,14 @@ namespace lastikcidükkani
             }
         }
 
+        // Okunaklı olsun diye yazı boyutları 1.5 punto büyütülür (büyük başlıklara dokunulmaz)
+        private static void Buyut(Control c)
+        {
+            if (c is Button || c is DataGridView || c is Panel || c is GroupBox) return;
+            if (c.Name == "lblBaslik" || c.Font.Size >= 12F) return;
+            c.Font = new Font(c.Font.FontFamily, c.Font.Size + 1.5F, c.Font.Style);
+        }
+
         private static void BaslikCizgisi(object sender, PaintEventArgs e)
         {
             Control p = (Control)sender;
@@ -144,6 +153,7 @@ namespace lastikcidükkani
             b.ForeColor = Color.White;
             b.UseVisualStyleBackColor = false;
             b.Cursor = Cursors.Hand;
+            b.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
             b.FlatAppearance.MouseOverBackColor = ControlPaint.Light(renk, 0.25f);
             b.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(renk, 0.1f);
         }
@@ -162,21 +172,36 @@ namespace lastikcidükkani
             g.ColumnHeadersDefaultCellStyle.ForeColor = Vurgu;
             g.ColumnHeadersDefaultCellStyle.SelectionBackColor = Yan;
             g.ColumnHeadersDefaultCellStyle.SelectionForeColor = Vurgu;
-            g.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            g.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            g.ColumnHeadersHeight = 40;
+            g.RowTemplate.Height = 34;
 
             // Tasarımcıdan gelen stil nesnelerine güvenmeden yeni stiller atanır
             DataGridViewCellStyle satir = new DataGridViewCellStyle();
             satir.BackColor = Kart;
             satir.ForeColor = Yazi;
-            satir.SelectionBackColor = Color.FromArgb(13, 148, 136);
+            satir.SelectionBackColor = Color.FromArgb(15, 118, 110);
             satir.SelectionForeColor = Color.White;
-            satir.Font = new Font("Segoe UI", 9F);
+            satir.Font = new Font("Segoe UI", 10.5F);
             g.DefaultCellStyle = satir;
             g.RowsDefaultCellStyle = satir.Clone();
 
             DataGridViewCellStyle cift = satir.Clone();
             cift.BackColor = Color.FromArgb(31, 38, 58);
             g.AlternatingRowsDefaultCellStyle = cift;
+
+            // Fare üstüne gelen satır hafifçe aydınlanır (seçili satır hariç)
+            g.CellMouseEnter += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && e.RowIndex < g.Rows.Count && !g.Rows[e.RowIndex].Selected)
+                    g.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.FromArgb(48, 60, 88);
+            };
+            g.CellMouseLeave += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && e.RowIndex < g.Rows.Count)
+                    g.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.Empty;
+            };
         }
     }
 }
