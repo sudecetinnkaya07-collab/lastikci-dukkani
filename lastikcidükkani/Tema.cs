@@ -164,15 +164,19 @@ namespace lastikcidükkani
             g.ColumnHeadersDefaultCellStyle.SelectionForeColor = Vurgu;
             g.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
 
-            g.DefaultCellStyle.BackColor = Kart;
-            g.DefaultCellStyle.ForeColor = Yazi;
-            g.DefaultCellStyle.SelectionBackColor = Color.FromArgb(13, 148, 136);
-            g.DefaultCellStyle.SelectionForeColor = Color.White;
+            // Tasarımcıdan gelen stil nesnelerine güvenmeden yeni stiller atanır
+            DataGridViewCellStyle satir = new DataGridViewCellStyle();
+            satir.BackColor = Kart;
+            satir.ForeColor = Yazi;
+            satir.SelectionBackColor = Color.FromArgb(13, 148, 136);
+            satir.SelectionForeColor = Color.White;
+            satir.Font = new Font("Segoe UI", 9F);
+            g.DefaultCellStyle = satir;
+            g.RowsDefaultCellStyle = satir.Clone();
 
-            g.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(31, 38, 58);
-            g.AlternatingRowsDefaultCellStyle.ForeColor = Yazi;
-            g.AlternatingRowsDefaultCellStyle.SelectionBackColor = Color.FromArgb(13, 148, 136);
-            g.AlternatingRowsDefaultCellStyle.SelectionForeColor = Color.White;
+            DataGridViewCellStyle cift = satir.Clone();
+            cift.BackColor = Color.FromArgb(31, 38, 58);
+            g.AlternatingRowsDefaultCellStyle = cift;
         }
     }
 }
