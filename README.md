@@ -8,7 +8,9 @@ Bir lastik / oto servis dükkanının günlük işlerini (müşteri, ürün, sto
 - Satış ve satış detayı (ürün ve hizmet kalemleri) takibi
 - Stok hareketleri ve kritik stok uyarısı
 - Fiyat geçmişi, silinen müşteriler ve maaş geçmişi kayıtları (trigger'larla otomatik tutulur)
-- Özet kartları olan koyu temalı ana sayfa (ürün sayısı, kritik stok, toplam stok, müşteri sayısı, toplam satış)
+- Koyu temalı, tam ekran ana sayfa: bugünkü / aylık / yıllık ciro, en iyi müşteri ve kritik stok özet kartları
+- Grafikler: aylık satışlar, en çok satılan ürün ve hizmetler, en iyi müşteriler (veritabanından canlı hesaplanır)
+- Uygulama içinde küçült / büyüt / kapat düğmeleri olan özel pencere çubuğu
 
 ## Kullanılan Teknolojiler
 
