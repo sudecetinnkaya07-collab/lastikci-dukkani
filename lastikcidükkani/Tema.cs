@@ -204,4 +204,112 @@ namespace lastikcidükkani
             };
         }
     }
+
+    // Basit, bağımlılıksız grafik: dikey sütun veya yatay çubuk (GDI+ ile çizilir)
+    public class Grafik : Control
+    {
+        public bool Yatay;
+        public string[] Etiketler = new string[0];
+        public double[] Degerler = new double[0];
+        public Color Renk = Tema.Vurgu;
+        public string Bicim = "N0";
+        public int Aktif = -1;
+
+        public Grafik()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+            BackColor = Tema.Kart;
+            ForeColor = Tema.Yazi;
+            Font = new Font("Segoe UI", 9.5F);
+        }
+
+        public void Veri(string[] etiketler, double[] degerler)
+        {
+            Etiketler = etiketler;
+            Degerler = degerler;
+            Invalidate();
+        }
+
+        private string Kisalt(double v)
+        {
+            if (v >= 1000000) return (v / 1000000).ToString("0.#") + " Mn";
+            return v.ToString(Bicim);
+        }
+
+        protected override void OnPaint(PaintEventArgs pe)
+        {
+            Graphics g = pe.Graphics;
+            g.Clear(BackColor);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            int n = Degerler.Length;
+            double max = 0;
+            foreach (double d in Degerler) if (d > max) max = d;
+            if (n == 0 || max <= 0)
+            {
+                using (SolidBrush soluk = new SolidBrush(Tema.Soluk))
+                using (StringFormat o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString("Henüz veri yok", Font, soluk, ClientRectangle, o);
+                return;
+            }
+
+            using (SolidBrush yazi = new SolidBrush(Tema.Yazi))
+            using (SolidBrush soluk = new SolidBrush(Tema.Soluk))
+            using (Pen cizgi = new Pen(Tema.Cizgi))
+            {
+                if (!Yatay)
+                {
+                    int sol = 6, ust = 26, alt = 28;
+                    int alan = Math.Max(10, Height - ust - alt);
+                    float slot = (float)(Width - 2 * sol) / n;
+                    float kalin = Math.Min(48F, slot * 0.62F);
+                    g.DrawLine(cizgi, sol, Height - alt, Width - sol, Height - alt);
+                    using (StringFormat orta = new StringFormat { Alignment = StringAlignment.Center })
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            float x = sol + slot * i + (slot - kalin) / 2F;
+                            float h = (float)(Degerler[i] / max * alan);
+                            Color c = (Aktif < 0 || i == Aktif) ? Renk : Color.FromArgb(110, Renk);
+                            if (Degerler[i] > 0)
+                            {
+                                using (SolidBrush f = new SolidBrush(c))
+                                    g.FillRectangle(f, x, Height - alt - h, kalin, h);
+                                g.DrawString(Kisalt(Degerler[i]), Font, yazi, x + kalin / 2F, Height - alt - h - 20, orta);
+                            }
+                            else
+                            {
+                                using (Pen p = new Pen(Tema.Cizgi, 2F))
+                                    g.DrawLine(p, x, Height - alt - 1, x + kalin, Height - alt - 1);
+                            }
+                            g.DrawString(i < Etiketler.Length ? Etiketler[i] : "", Font, i == Aktif ? yazi : soluk, sol + slot * i + slot / 2F, Height - alt + 6, orta);
+                        }
+                    }
+                }
+                else
+                {
+                    int satirH = Math.Min(46, (Height - 8) / n);
+                    int etiketW = Math.Min(150, Width * 38 / 100);
+                    int barX = etiketW + 10;
+                    int barW = Math.Max(20, Width - barX - 74);
+                    using (StringFormat kes = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap, LineAlignment = StringAlignment.Center })
+                    using (StringFormat sola = new StringFormat { LineAlignment = StringAlignment.Center })
+                    using (SolidBrush iz = new SolidBrush(Color.FromArgb(31, 38, 58)))
+                    using (SolidBrush dolu = new SolidBrush(Renk))
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            int y = 4 + satirH * i;
+                            g.DrawString(i < Etiketler.Length ? Etiketler[i] : "", Font, yazi, new RectangleF(2, y, etiketW, satirH), kes);
+                            g.FillRectangle(iz, barX, y + satirH / 2 - 8, barW, 16);
+                            float w = (float)(Degerler[i] / max * barW);
+                            if (w > 0) g.FillRectangle(dolu, barX, y + satirH / 2 - 8, w, 16);
+                            g.DrawString(Kisalt(Degerler[i]), Font, soluk, new RectangleF(barX + barW + 6, y, 70, satirH), sola);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

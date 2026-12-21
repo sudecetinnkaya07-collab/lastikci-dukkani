@@ -14,6 +14,8 @@ namespace lastikcidükkani
         private DataGridView dgvSatislar, dgvKritik;
         private Label lblBaglanti;
         private Button btnBuyut;
+        private Label lblBugun, lblBuAy, lblBuYil, lblEnIyi, altBugun, altBuAy, altBuYil, altEnIyi, altKritik;
+        private Grafik grAylik, grUrun, grMusteri;
 
         [DllImport("user32.dll")] private static extern bool ReleaseCapture();
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
@@ -49,14 +51,25 @@ namespace lastikcidükkani
             this.Controls.Add(yan);
             this.Controls.Add(UstCubukKur());
 
-            // Gövde: önce tablolar, sonra kutular, en son başlık (en üstte durur)
-            TableLayoutPanel tablolar = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
-                BackColor = Tema.Zemin
-            };
+            // Gövde: üstte grafikler, altta tablolar; sonra özet kutuları, en son başlık
+            TableLayoutPanel icerik = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Tema.Zemin };
+            icerik.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            icerik.RowStyles.Add(new RowStyle(SizeType.Percent, 52F));
+            icerik.RowStyles.Add(new RowStyle(SizeType.Percent, 48F));
+
+            TableLayoutPanel grafikler = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = Tema.Zemin, Margin = new Padding(0) };
+            grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40F));
+            grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+            grafikler.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+            grafikler.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            grAylik = new Grafik { Dock = DockStyle.Fill, Renk = Tema.Vurgu, Bicim = "N0" };
+            grUrun = new Grafik { Dock = DockStyle.Fill, Yatay = true, Renk = Tema.Mor, Bicim = "N0" };
+            grMusteri = new Grafik { Dock = DockStyle.Fill, Yatay = true, Renk = Tema.Turuncu, Bicim = "N0" };
+            grafikler.Controls.Add(GrafikKarti("Aylık Satışlar", "Bu yıl, aylara göre ciro (₺)", grAylik), 0, 0);
+            grafikler.Controls.Add(GrafikKarti("En Çok Satılan", "Ürün ve hizmetler, satış adedi", grUrun), 1, 0);
+            grafikler.Controls.Add(GrafikKarti("En İyi Müşteriler", "Toplam alışveriş tutarı (₺)", grMusteri), 2, 0);
+
+            TableLayoutPanel tablolar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Tema.Zemin, Margin = new Padding(0) };
             tablolar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
             tablolar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
             tablolar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -64,11 +77,13 @@ namespace lastikcidükkani
             tablolar.Controls.Add(TabloKarti("Kritik Stoktaki Ürünler", "Stok, kritik seviyenin altına düşenler", out dgvKritik), 1, 0);
             dgvSatislar.DataBindingComplete += Tema.BasliklariDuzelt;
             dgvKritik.DataBindingComplete += Tema.BasliklariDuzelt;
+            icerik.Controls.Add(grafikler, 0, 0);
+            icerik.Controls.Add(tablolar, 0, 1);
 
             TableLayoutPanel kutular = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 140,
+                Height = 150,
                 ColumnCount = 5,
                 RowCount = 1,
                 BackColor = Tema.Zemin,
@@ -76,15 +91,17 @@ namespace lastikcidükkani
             };
             for (int i = 0; i < 5; i++) kutular.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
             kutular.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            kutular.Controls.Add(OzetKutusu("TOPLAM ÜRÜN ÇEŞİDİ", Tema.Vurgu, out lblUrunSayisi), 0, 0);
-            kutular.Controls.Add(OzetKutusu("KRİTİK STOK", Tema.Kirmizi, out lblKritikSayisi), 1, 0);
-            kutular.Controls.Add(OzetKutusu("TOPLAM STOK ADEDİ", Tema.Mor, out lblStokAdedi), 2, 0);
-            kutular.Controls.Add(OzetKutusu("MÜŞTERİ SAYISI", Tema.Turuncu, out lblMusteriSayisi), 3, 0);
-            kutular.Controls.Add(OzetKutusu("TOPLAM CİRO (TL)", Tema.Yesil, out lblCiro), 4, 0);
+            kutular.Controls.Add(OzetKutusu("BUGÜNKÜ CİRO", Tema.Vurgu, out lblBugun, out altBugun), 0, 0);
+            kutular.Controls.Add(OzetKutusu("BU AYKİ CİRO", Tema.Mor, out lblBuAy, out altBuAy), 1, 0);
+            kutular.Controls.Add(OzetKutusu("BU YILKI CİRO", Tema.Yesil, out lblBuYil, out altBuYil), 2, 0);
+            kutular.Controls.Add(OzetKutusu("EN İYİ MÜŞTERİ", Tema.Turuncu, out lblEnIyi, out altEnIyi), 3, 0);
+            kutular.Controls.Add(OzetKutusu("KRİTİK STOK", Tema.Kirmizi, out lblKritikSayisi, out altKritik), 4, 0);
+            lblEnIyi.Font = new Font("Segoe UI", 17F, FontStyle.Bold);
+            lblEnIyi.Location = new Point(16, 56);
 
             Panel baslik = BaslikKur();
 
-            govde.Controls.Add(tablolar);
+            govde.Controls.Add(icerik);
             govde.Controls.Add(kutular);
             govde.Controls.Add(baslik);
 
@@ -356,7 +373,7 @@ namespace lastikcidükkani
             lblSaat.Location = new Point(baslik.Width - lblSaat.Width, 54);
         }
 
-        private Panel OzetKutusu(string baslik, Color renk, out Label deger)
+        private Panel OzetKutusu(string baslik, Color renk, out Label deger, out Label alt)
         {
             Panel kart = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Kart, Margin = new Padding(0, 0, 14, 0) };
             Panel serit = new Panel { Dock = DockStyle.Left, Width = 5, BackColor = renk };
@@ -366,21 +383,42 @@ namespace lastikcidükkani
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                 ForeColor = Tema.Soluk,
                 AutoSize = true,
-                Location = new Point(18, 18),
+                Location = new Point(18, 14),
                 BackColor = Color.Transparent
             };
             deger = new Label
             {
                 Text = "-",
-                Font = new Font("Segoe UI", 28F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 26F, FontStyle.Bold),
                 ForeColor = Color.White,
                 AutoSize = true,
-                Location = new Point(16, 46),
+                Location = new Point(16, 40),
                 BackColor = Color.Transparent
             };
+            alt = new Label
+            {
+                Text = "",
+                Font = new Font("Segoe UI", 10F),
+                ForeColor = Tema.Soluk,
+                AutoSize = true,
+                Location = new Point(18, 100),
+                BackColor = Color.Transparent
+            };
+            kart.Controls.Add(alt);
             kart.Controls.Add(deger);
             kart.Controls.Add(b);
             kart.Controls.Add(serit);
+            return kart;
+        }
+
+        private Panel GrafikKarti(string baslik, string altBaslik, Grafik grafik)
+        {
+            Panel kart = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Kart, Margin = new Padding(0, 0, 14, 14), Padding = new Padding(16, 8, 16, 12) };
+            Label b = new Label { Text = baslik, Font = new Font("Segoe UI", 14F, FontStyle.Bold), ForeColor = Color.White, AutoSize = false, Dock = DockStyle.Top, Height = 34, BackColor = Color.Transparent };
+            Label a = new Label { Text = altBaslik, Font = new Font("Segoe UI", 10.5F), ForeColor = Tema.Soluk, AutoSize = false, Dock = DockStyle.Top, Height = 28, BackColor = Color.Transparent };
+            kart.Controls.Add(grafik);
+            kart.Controls.Add(a);
+            kart.Controls.Add(b);
             return kart;
         }
 
@@ -437,12 +475,46 @@ namespace lastikcidükkani
         {
             try
             {
-                lblUrunSayisi.Text = Db.Deger("SELECT COUNT(*) FROM Urunler WHERE Aktif = 1").ToString();
+                string tl = "N0";
+                DataRow bg = Db.Tablo("SELECT ISNULL(SUM(ToplamTutar),0) AS T, COUNT(*) AS A FROM Satislar WHERE CAST(SatisTarihi AS date) = CAST(GETDATE() AS date)").Rows[0];
+                lblBugun.Text = Convert.ToDecimal(bg["T"]).ToString(tl) + " ₺";
+                altBugun.Text = bg["A"] + " satış bugün";
+                DataRow ay = Db.Tablo("SELECT ISNULL(SUM(ToplamTutar),0) AS T, COUNT(*) AS A FROM Satislar WHERE YEAR(SatisTarihi) = YEAR(GETDATE()) AND MONTH(SatisTarihi) = MONTH(GETDATE())").Rows[0];
+                lblBuAy.Text = Convert.ToDecimal(ay["T"]).ToString(tl) + " ₺";
+                altBuAy.Text = ay["A"] + " satış bu ay";
+                DataRow yil = Db.Tablo("SELECT ISNULL(SUM(ToplamTutar),0) AS T, COUNT(*) AS A FROM Satislar WHERE YEAR(SatisTarihi) = YEAR(GETDATE())").Rows[0];
+                lblBuYil.Text = Convert.ToDecimal(yil["T"]).ToString(tl) + " ₺";
+                altBuYil.Text = yil["A"] + " satış bu yıl";
                 lblKritikSayisi.Text = Db.Deger("SELECT COUNT(*) FROM Urunler WHERE Aktif = 1 AND StokMiktari <= KritikStok").ToString();
-                lblStokAdedi.Text = Db.Deger("SELECT ISNULL(SUM(StokMiktari), 0) FROM Urunler WHERE Aktif = 1").ToString();
-                lblMusteriSayisi.Text = Db.Deger("SELECT COUNT(*) FROM Musteriler").ToString();
-                decimal ciro = Convert.ToDecimal(Db.Deger("SELECT ISNULL(SUM(ToplamTutar), 0) FROM Satislar"));
-                lblCiro.Text = ciro.ToString("N2");
+                altKritik.Text = "ürün kritik seviyede";
+
+                DataTable musteriler = Db.Tablo(
+                    "SELECT TOP 5 m.Ad + N' ' + m.Soyad AS Musteri, SUM(s.ToplamTutar) AS Toplam " +
+                    "FROM Satislar AS s INNER JOIN Musteriler AS m ON s.MusteriID = m.MusteriID " +
+                    "GROUP BY m.MusteriID, m.Ad, m.Soyad ORDER BY SUM(s.ToplamTutar) DESC");
+                if (musteriler.Rows.Count > 0)
+                {
+                    lblEnIyi.Text = musteriler.Rows[0]["Musteri"].ToString();
+                    altEnIyi.Text = "toplam " + Convert.ToDecimal(musteriler.Rows[0]["Toplam"]).ToString(tl) + " ₺";
+                }
+                else { lblEnIyi.Text = "-"; altEnIyi.Text = "henüz satış yok"; }
+                string[] me = new string[musteriler.Rows.Count]; double[] md = new double[musteriler.Rows.Count];
+                for (int i = 0; i < me.Length; i++) { me[i] = musteriler.Rows[i]["Musteri"].ToString(); md[i] = Convert.ToDouble(musteriler.Rows[i]["Toplam"]); }
+                grMusteri.Veri(me, md);
+
+                DataTable urunler = Db.Tablo(
+                    "SELECT TOP 5 COALESCE(u.UrunAdi, h.HizmetAdi) AS Kalem, SUM(d.Adet) AS Adet " +
+                    "FROM SatisDetaylari AS d LEFT JOIN Urunler AS u ON d.UrunID = u.UrunID LEFT JOIN Hizmetler AS h ON d.HizmetID = h.HizmetID " +
+                    "GROUP BY COALESCE(u.UrunAdi, h.HizmetAdi) ORDER BY SUM(d.Adet) DESC");
+                string[] ue = new string[urunler.Rows.Count]; double[] ud = new double[urunler.Rows.Count];
+                for (int i = 0; i < ue.Length; i++) { ue[i] = urunler.Rows[i]["Kalem"].ToString(); ud[i] = Convert.ToDouble(urunler.Rows[i]["Adet"]); }
+                grUrun.Veri(ue, ud);
+
+                DataTable aylik = Db.Tablo("SELECT MONTH(SatisTarihi) AS Ay, SUM(ToplamTutar) AS T FROM Satislar WHERE YEAR(SatisTarihi) = YEAR(GETDATE()) GROUP BY MONTH(SatisTarihi)");
+                double[] ad = new double[12];
+                foreach (DataRow r in aylik.Rows) ad[Convert.ToInt32(r["Ay"]) - 1] = Convert.ToDouble(r["T"]);
+                grAylik.Aktif = DateTime.Now.Month - 1;
+                grAylik.Veri(new[] { "Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara" }, ad);
 
                 DataTable satislar = Db.Tablo(
                     "SELECT TOP 8 s.SatisTarihi, m.Ad + N' ' + m.Soyad AS Musteri, s.ToplamTutar " +
